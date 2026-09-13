@@ -1,0 +1,169 @@
+# hERG -> TdP risk pipeline: every setting lives here.
+# Every run copies this file, the seed and the installed package versions into
+# results/run_info.json, so any number in the report can be traced back to the
+# exact settings that produced it.
+
+seed: 20260913
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  reference_dir: data/reference
+  results_dir: results
+
+# --------------------------------------------------------------------------------------
+# Data source: ChEMBL REST API (no key needed).
+# Target ID confirmed against the API on 2026-09-13:
+#   CHEMBL240 = "Voltage-gated inwardly rectifying potassium channel KCNH2", Homo sapiens
+#
+# Nav1.5 (CHEMBL1980) and Cav1.2 (CHEMBL1940) are deliberately NOT modelled:
+#   - Cav1.2 has ~600 IC50 records, too few for an honest model.
+#   - ChEMBL's Nav1.5 data is mostly PEAK sodium current block, while the current that
+#     matters for proarrhythmia in the CiPA paradigm is LATE (persistent) sodium current.
+#     A peak-I_Na model would look relevant and answer the wrong question.
+# The multi-channel question is instead answered with MEASURED data (see `cipa` below).
+# --------------------------------------------------------------------------------------
+chembl:
+  base_url: https://www.ebi.ac.uk/chembl/api/data
+  target: CHEMBL240
+  page_size: 1000
+  timeout_s: 120
+  retries: 4
+  # IC50 is the modelling endpoint. Ki/Kd are pulled only to quantify the offset between
+  # assay technologies (Bland-Altman figure); they are never pooled into the target.
+  standard_types: [IC50, Ki, Kd]
+
+# --------------------------------------------------------------------------------------
+# Curation. Each rule exists for a reason; the reasons are in src/curate.py docstrings.
+# --------------------------------------------------------------------------------------
+curate:
+  endpoint_type: IC50
+  min_confidence_score: 8        # ChEMBL target-assignment confidence; 9 = direct single protein
+  allowed_assay_types: [B, F]    # Binding and Functional
+  drop_with_validity_comment: true
+  exact_relations: ["="]         # modelled as numbers
+  censored_relations: [">", ">="] # real information (inactive) but no exact value -> classification view only
+  min_pic50: 3.0                 # outside this window in a hERG assay = almost always a unit error
+  max_pic50: 10.5
+  aggregate: median              # robust to one bad paper
+  max_replicate_spread_log: 2.0  # compounds whose papers disagree by >100x are dropped and listed
+  canonical_tautomer: false      # off by default: slow and occasionally pathological (see DECISIONS)
+  drug_like:
+    min_mw: 100.0
+    max_mw: 900.0
+    max_heavy_atoms: 70
+
+# --------------------------------------------------------------------------------------
+# Features
+# --------------------------------------------------------------------------------------
+features:
+  morgan_radius: 2               # ECFP4
+  morgan_bits: 2048
+  use_counts: true
+  # Pharmacologically motivated descriptors: the classical hERG pharmacophore is a
+  # lipophilic base with aromatic rings (Cavalli 2002; Aronov 2005), so lipophilicity,
+  # basicity and aromaticity are the features a pharmacologist would ask for by name.
+  # NOTE: RDKit cannot compute pKa. Basicity is a SMARTS *proxy* for a basic amine.
+  descriptors:
+    - MolWt
+    - MolLogP
+    - TPSA
+    - NumHAcceptors
+    - NumHDonors
+    - NumRotatableBonds
+    - RingCount
+    - NumAromaticRings
+    - FractionCSP3
+    - HeavyAtomCount
+    - NHOHCount
+    - NOCount
+    - BertzCT
+
+# --------------------------------------------------------------------------------------
+# Splits.
+# Three protocols. Scaffold is primary, random shows how much optimism a random split
+# buys you, temporal is the closest thing to prospective use.
+#
+# The non-obvious rule: the CONFORMAL CALIBRATION set is carved under the SAME protocol
+# as the test set (held-out scaffolds for a scaffold split, an intermediate time window
+# for a temporal split). A randomly carved calibration set would be "easier" than the
+# test set, exchangeability would break, and nominal 90% intervals would under-cover.
+# --------------------------------------------------------------------------------------
+splits:
+  primary: scaffold
+  protocols: [random, scaffold, temporal]
+  frac_train: 0.70
+  frac_calib: 0.10               # conformal calibration + operating point ONLY; never fitted on
+  frac_test: 0.20
+  n_seeds: 3                     # mean +/- SD across seeds, not one lucky split
+  temporal:
+    train_max_year: 2013
+    calib_years: [2014, 2015]    # test = 2016 and later
+  # Every compound is reduced to ONE row before splitting, and the temporal split uses
+  # the compound's EARLIEST document year, so a compound disclosed in 2008 and
+  # remeasured in 2019 cannot count as "new chemistry".
+  dedup_key: inchikey_skeleton   # first InChIKey block: ignores salt, charge, stereochemistry
+
+# --------------------------------------------------------------------------------------
+# Models
+# --------------------------------------------------------------------------------------
+models:
+  enabled: [global_mean, physchem_ridge, knn_tanimoto, random_forest, hist_gb, mlp]
+  knn_tanimoto:
+    k: 5
+  physchem_ridge:
+    alpha: 1.0
+  random_forest:
+    n_estimators: 300
+    min_samples_leaf: 2
+    max_features: sqrt
+    n_jobs: -1
+  hist_gb:
+    max_iter: 600
+    learning_rate: 0.06
+    max_leaf_nodes: 63
+    min_samples_leaf: 20
+    l2_regularization: 1.0
+    early_stopping: true
+    validation_fraction: 0.15    # carved from TRAIN ONLY, inside fit()
+  mlp:                           # PyTorch, CPU
+    hidden: [1024, 256]
+    dropout: 0.3
+    lr: 0.001
+    weight_decay: 0.00001
+    batch_size: 128
+    max_epochs: 150
+    patience: 15
+    # Early stopping uses an inner validation split carved from TRAIN, never the
+    # conformal calibration set. Using the calibration set here would silently turn it
+    # into training data and destroy the coverage guarantee.
+    val_fraction: 0.1
+
+# --------------------------------------------------------------------------------------
+# Evaluation. Thresholds are fixed HERE, before any result is seen.
+# 10 uM (pIC50 = 5) is the conventional "hERG hit" cut in screening cascades; 1 uM and
+# 30 uM are reported as a sensitivity sweep.
+# --------------------------------------------------------------------------------------
+evaluation:
+  active_threshold_pic50: 5.0
+  threshold_sweep_pic50: [6.0, 5.0, 4.5]
+  conformal_alpha: 0.1           # -> 90% prediction intervals
+  similarity_bins: [0.0, 0.3, 0.4, 0.5, 0.7, 1.0]
+  calibration_bins: 5
+  n_bootstrap: 1000              # CIs on every reported number; paired bootstrap for deltas
+  enrichment_fraction: 0.1
+
+# --------------------------------------------------------------------------------------
+# CiPA clinical bridge.
+# Reference tables are committed CSVs with a .source.md citation sidecar. Those drugs,
+# their close analogues, compounds sharing a Bemis-Murcko scaffold with them, AND every
+# compound from the same ChEMBL documents are removed from training before prediction -
+# otherwise the test is circular. The exclusion radius is swept rather than argued.
+# --------------------------------------------------------------------------------------
+cipa:
+  reference_file: data/reference/cipa_drugs.csv
+  analogue_tanimoto_sweep: [1.0, 0.8, 0.6, 0.4]   # 1.0 = exact-structure removal only
+  analogue_tanimoto_default: 0.6
+  drop_shared_scaffolds: true
+  drop_shared_documents: true
+  risk_order: [low, intermediate, high]

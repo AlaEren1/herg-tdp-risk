@@ -1,0 +1,21 @@
+# Pinned so that a run in six months gives the same numbers.
+# Resolved on Python 3.14.6 / Windows (cp314 wheels), 2026-09-13.
+#
+# Deliberately NOT here:
+#   lightgbm      -> sklearn's HistGradientBoostingRegressor is the same family of
+#                    histogram-based booster, is fast on CPU, and is one less
+#                    dependency that can fail to build on someone else's machine.
+#   torch_geometric -> the graph model is out of scope (see README).
+numpy==2.5.3
+pandas==3.0.5
+pyarrow==22.0.0
+scipy==1.16.3
+scikit-learn==1.9.1
+rdkit==2026.3.6
+torch==2.14.0
+matplotlib==3.10.7
+PyYAML==6.0.3
+requests==2.34.2
+tqdm==4.68.0
+pytest==9.1.1
+streamlit==1.63.0
