@@ -279,10 +279,11 @@ def curate(
     conflicted = compounds[compounds["pic50_spread"] > c["max_replicate_spread_log"]]
     rep.notes["n_conflicting_compounds"] = int(len(conflicted))
     rep.notes["conflicting_examples"] = conflicted.nlargest(10, "pic50_spread")[
-        ["pic50_spread", "n_measurements"]].round(2).to_dict("index")
+        ["pic50_spread", "pic50_range", "n_measurements"]].round(2).to_dict("index")
     compounds = compounds[compounds["pic50_spread"] <= c["max_replicate_spread_log"]]
     rep.add("drop_conflicting",
-            f"papers disagreeing by >{c['max_replicate_spread_log']} log units are unreliable",
+            f"robust spread (IQR, or range if <4 measurements) >"
+            f"{c['max_replicate_spread_log']} log units means the papers cannot both be right",
             before, len(compounds))
 
     # Censored compounds: keep only those with no exact measurement anywhere, otherwise
@@ -293,6 +294,27 @@ def curate(
 
     rep.assert_accounting()
     return compounds.reset_index(), censored_only.reset_index(), rep, {"assay_offsets": offsets}
+
+
+def _robust_spread(values: pd.Series) -> float:
+    """How much do independent measurements of one compound disagree, robustly?
+
+    The obvious choice, max minus min, is wrong here, and the pipeline originally used it:
+    the range grows with the number of measurements by construction, so a compound measured
+    in 20 papers is *more* likely to be thrown out as "inconsistent" than one measured
+    twice, purely because it has been studied more. Dofetilide - one of the best
+    characterised hERG blockers there is - was being discarded for exactly that reason.
+
+    So: interquartile range once there are enough measurements for quartiles to mean
+    something, and the range only when there are too few. Both are in pIC50 units, so the
+    same threshold applies to either.
+    """
+    v = values.dropna()
+    if len(v) < 2:
+        return 0.0
+    if len(v) >= 4:
+        return float(v.quantile(0.75) - v.quantile(0.25))
+    return float(v.max() - v.min())
 
 
 def _aggregate(exact: pd.DataFrame, key: str, method: str) -> pd.DataFrame:
@@ -306,7 +328,8 @@ def _aggregate(exact: pd.DataFrame, key: str, method: str) -> pd.DataFrame:
     agg = pd.DataFrame({
         "pic50": g["pic50"].median() if method == "median" else g["pic50"].mean(),
         "pic50_sd": g["pic50"].std(ddof=1),
-        "pic50_spread": g["pic50"].max() - g["pic50"].min(),
+        "pic50_range": g["pic50"].max() - g["pic50"].min(),
+        "pic50_spread": g["pic50"].apply(_robust_spread),
         "n_measurements": g["pic50"].size(),
         "n_documents": g["document_chembl_id"].nunique(),
         "first_document_year": g["document_year"].min(),
@@ -318,6 +341,7 @@ def _aggregate(exact: pd.DataFrame, key: str, method: str) -> pd.DataFrame:
     })
     agg["pic50_sd"] = agg["pic50_sd"].fillna(0.0)
     agg["pic50_spread"] = agg["pic50_spread"].fillna(0.0)
+    agg["pic50_range"] = agg["pic50_range"].fillna(0.0)
     agg["is_censored"] = False
     return agg
 

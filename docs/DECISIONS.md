@@ -234,6 +234,32 @@ wrong reason and miss the actual pharmacology.
 
 ---
 
+### D-017 · 2026-09-13 · Replicate-disagreement filter uses a robust spread, not the range
+
+**Decided.** The "papers disagree too much, drop this compound" filter uses the
+interquartile range once a compound has ≥ 4 measurements, and the plain range only below
+that.
+
+**Why.** The first implementation used max − min, and it was wrong in a way that only
+showed up on inspection of the output: **the range grows with the number of measurements
+by construction**. A compound measured in 20 papers is therefore more likely to be
+discarded as "inconsistent" than one measured twice, purely because it has been studied
+more. The dropped list contained **dofetilide** — a reference class III antiarrhythmic and
+one of the best characterised hERG blockers there is — thrown out on the strength of one
+outlier among 20 measurements whose median was perfectly sensible.
+
+This is the kind of bug that never announces itself: it silently removes exactly the
+well-studied compounds you most want, and the metrics get *better* because the remaining
+data is more homogeneous.
+
+**Given up.** Nothing. The filter still catches genuine disagreement, which
+`tests/test_aggregation.py` verifies alongside the n-dependence it no longer has.
+
+**Would change it.** A likelihood that models per-measurement error directly instead of
+filtering compounds at all — related to the censored-data work in `FUTURE_WORK.md`.
+
+---
+
 ### D-016 · 2026-09-13 · AI-assisted development, disclosed
 
 **Decided.** The repo states in the README that it was built with Claude Code as a pair
