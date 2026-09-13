@@ -17,3 +17,7 @@ credentials
 .ipynb_checkpoints/
 .DS_Store
 full_run.log
+
+# Session handoff notes: useful locally, not part of the published project.
+# The project-facing equivalents are docs/FUTURE_WORK.md and docs/DECISIONS.md.
+NEXT_SESSION.md
