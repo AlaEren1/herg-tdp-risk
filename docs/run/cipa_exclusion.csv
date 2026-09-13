@@ -1,0 +1,5 @@
+tanimoto_radius,n_train_before,n_train_after,n_removed,n_exact,n_analogue,n_shared_scaffold,n_shared_document
+1.0,7888,7398,490,25,0,64,401
+0.8,7888,7398,490,25,3,61,401
+0.6,7888,7390,498,25,29,53,391
+0.4,7888,7298,590,25,180,47,338

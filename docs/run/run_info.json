@@ -1,0 +1,271 @@
+{
+  "timestamp_utc": "2026-09-13T08:46:45+00:00",
+  "git_commit": "e4e94ecfef44e23bbc7ffbb67003aa281ad97d9e",
+  "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.16.3",
+    "rdkit": "2026.3.6",
+    "torch": "2.14.0",
+    "matplotlib": "3.10.7"
+  },
+  "seed": 20260913,
+  "config": {
+    "seed": 20260913,
+    "paths": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "reference_dir": "data/reference",
+      "results_dir": "results"
+    },
+    "chembl": {
+      "base_url": "https://www.ebi.ac.uk/chembl/api/data",
+      "target": "CHEMBL240",
+      "page_size": 1000,
+      "timeout_s": 120,
+      "retries": 4,
+      "standard_types": [
+        "IC50",
+        "Ki",
+        "Kd"
+      ]
+    },
+    "curate": {
+      "endpoint_type": "IC50",
+      "min_confidence_score": 8,
+      "allowed_assay_types": [
+        "B",
+        "F"
+      ],
+      "drop_with_validity_comment": true,
+      "exact_relations": [
+        "="
+      ],
+      "censored_relations": [
+        ">",
+        ">="
+      ],
+      "min_pic50": 3.0,
+      "max_pic50": 10.5,
+      "aggregate": "median",
+      "max_replicate_spread_log": 2.0,
+      "canonical_tautomer": false,
+      "drug_like": {
+        "min_mw": 100.0,
+        "max_mw": 900.0,
+        "max_heavy_atoms": 70
+      }
+    },
+    "features": {
+      "morgan_radius": 2,
+      "morgan_bits": 2048,
+      "use_counts": true,
+      "descriptors": [
+        "MolWt",
+        "MolLogP",
+        "TPSA",
+        "NumHAcceptors",
+        "NumHDonors",
+        "NumRotatableBonds",
+        "RingCount",
+        "NumAromaticRings",
+        "FractionCSP3",
+        "HeavyAtomCount",
+        "NHOHCount",
+        "NOCount",
+        "BertzCT"
+      ]
+    },
+    "splits": {
+      "primary": "scaffold",
+      "protocols": [
+        "random",
+        "scaffold",
+        "temporal"
+      ],
+      "frac_train": 0.7,
+      "frac_calib": 0.1,
+      "frac_test": 0.2,
+      "n_seeds": 3,
+      "temporal": {
+        "train_max_year": 2013,
+        "calib_years": [
+          2014,
+          2015
+        ]
+      },
+      "dedup_key": "inchikey_skeleton"
+    },
+    "models": {
+      "enabled": [
+        "global_mean",
+        "physchem_ridge",
+        "knn_tanimoto",
+        "random_forest",
+        "hist_gb",
+        "mlp"
+      ],
+      "knn_tanimoto": {
+        "k": 5
+      },
+      "physchem_ridge": {
+        "alpha": 1.0
+      },
+      "random_forest": {
+        "n_estimators": 300,
+        "min_samples_leaf": 2,
+        "max_features": "sqrt",
+        "n_jobs": -1
+      },
+      "hist_gb": {
+        "max_iter": 600,
+        "learning_rate": 0.06,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20,
+        "l2_regularization": 1.0,
+        "early_stopping": true,
+        "validation_fraction": 0.15
+      },
+      "mlp": {
+        "hidden": [
+          1024,
+          256
+        ],
+        "dropout": 0.3,
+        "lr": 0.001,
+        "weight_decay": 1e-05,
+        "batch_size": 128,
+        "max_epochs": 150,
+        "patience": 15,
+        "val_fraction": 0.1
+      }
+    },
+    "evaluation": {
+      "active_threshold_pic50": 5.0,
+      "threshold_sweep_pic50": [
+        6.0,
+        5.0,
+        4.5
+      ],
+      "conformal_alpha": 0.1,
+      "similarity_bins": [
+        0.0,
+        0.3,
+        0.4,
+        0.5,
+        0.7,
+        1.0
+      ],
+      "calibration_bins": 5,
+      "n_bootstrap": 1000,
+      "enrichment_fraction": 0.1
+    },
+    "cipa": {
+      "reference_file": "data/reference/cipa_drugs.csv",
+      "analogue_tanimoto_sweep": [
+        1.0,
+        0.8,
+        0.6,
+        0.4
+      ],
+      "analogue_tanimoto_default": 0.6,
+      "drop_shared_scaffolds": true,
+      "drop_shared_documents": true,
+      "risk_order": [
+        "low",
+        "intermediate",
+        "high"
+      ]
+    }
+  },
+  "chembl_manifest": {
+    "target_chembl_id": "CHEMBL240",
+    "chembl_release": "ChEMBL_37",
+    "chembl_release_date": "2026-05-01",
+    "retrieved_at_utc": "2026-09-13T07:41:44+00:00",
+    "standard_types": [
+      "IC50",
+      "Ki",
+      "Kd"
+    ],
+    "n_rows": 22866,
+    "n_unique_molecules": 17911,
+    "n_unique_documents": 2462,
+    "sha256": "b6b01c5e31595c5fbeb7102c7442c861da454d422befcf4487c6add173d9a567"
+  },
+  "curation_notes": {
+    "assay_offset_n_paired": 220,
+    "assay_offset_median_pic50": -0.2156,
+    "n_exact_rows": 10168,
+    "n_censored_rows": 3822,
+    "noise_floor": {
+      "n_compounds_with_replicates": 1260,
+      "n_measurements_in_those": 3489,
+      "pooled_sd_log": 0.5186,
+      "median_abs_deviation": 0.002,
+      "p95_spread_log": 2.1466,
+      "implied_rmse_floor": 0.5186
+    },
+    "n_conflicting_compounds": 51,
+    "conflicting_examples": {
+      "ZMANQSXBZZYBCV": {
+        "pic50_spread": 4.42,
+        "pic50_range": 4.42,
+        "n_measurements": 2
+      },
+      "CRBIBFLRQNHOTI": {
+        "pic50_spread": 4.23,
+        "pic50_range": 4.23,
+        "n_measurements": 2
+      },
+      "KPNMZYDKYZNYIC": {
+        "pic50_spread": 4.17,
+        "pic50_range": 4.17,
+        "n_measurements": 2
+      },
+      "XFDBWZWHJOLNAF": {
+        "pic50_spread": 4.0,
+        "pic50_range": 4.0,
+        "n_measurements": 2
+      },
+      "RDIWNJDCZLGDOS": {
+        "pic50_spread": 3.99,
+        "pic50_range": 3.99,
+        "n_measurements": 2
+      },
+      "LCCYGLSQPCXNFG": {
+        "pic50_spread": 3.83,
+        "pic50_range": 3.83,
+        "n_measurements": 2
+      },
+      "WQIJWPZIOIFLHO": {
+        "pic50_spread": 3.81,
+        "pic50_range": 3.81,
+        "n_measurements": 2
+      },
+      "PBTFDTKJUCHOCI": {
+        "pic50_spread": 3.77,
+        "pic50_range": 3.77,
+        "n_measurements": 2
+      },
+      "HJSOKBFUMBEYNW": {
+        "pic50_spread": 3.74,
+        "pic50_range": 3.74,
+        "n_measurements": 2
+      },
+      "NBLFFMILGMAYPO": {
+        "pic50_spread": 3.69,
+        "pic50_range": 3.69,
+        "n_measurements": 3
+      }
+    },
+    "n_censored_only_compounds": 3117
+  },
+  "n_compounds_modelled": 7888,
+  "best_model_primary_split": "hist_gb",
+  "runtime_seconds": 1588.8,
+  "quick_mode": false
+}

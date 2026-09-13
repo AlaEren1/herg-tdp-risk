@@ -1,0 +1,15 @@
+step,reason,rows_in,rows_out,rows_dropped
+raw_download,everything ChEMBL returned for the target,22866,22866,0
+target_exact,guard against aggregate/ortholog targets in the response,22866,22866,0
+has_structure_and_value,a record without a structure or a number is unusable,22866,19895,2971
+no_validity_comment,"ChEMBL flags these itself (outside typical range, transcription error)",19895,19502,393
+assay_type_B_or_F,binding or functional; excludes ADMET/toxicity summaries,19502,16938,2564
+convertible_units,nM/uM/mM/M/pM converted; mass-based units dropped,16938,16927,11
+positive_concentration,log of a non-positive concentration is undefined,16927,16927,0
+pic50_in_window,"outside [3.0, 10.5] is almost always a unit error",16927,16927,0
+standardized,"RDKit parent structure: desalt, disconnect metals, neutralise",16927,16927,0
+drug_like_size,"MW 100.0-900.0, <= 70 heavy atoms",16927,16908,19
+endpoint_is_IC50,"Ki/Kd measure binding, not block; pooling them would add systematic bias",16908,14274,2634
+exact_relation_only,'>' records carry real information (inactive) but no number; kept separately,14274,10168,4106
+aggregate_replicates,median across papers; one row per inchikey_skeleton,10168,7939,2229
+drop_conflicting,"robust spread (IQR, or range if <4 measurements) >2.0 log units means the papers cannot both be right",7939,7888,51

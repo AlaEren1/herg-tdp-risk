@@ -48,12 +48,20 @@ def headline(tables: Path, notes: dict) -> str:
     sd = s.pivot_table(index="model", columns="protocol", values="rmse_sd").reindex(MODEL_ORDER)
     rho = s.pivot_table(index="model", columns="protocol", values="spearman_mean").reindex(MODEL_ORDER)
 
+    def _sd(model: str, proto: str) -> float:
+        # A protocol run at a single seed has no SD, and pandas drops that all-NaN
+        # column from the pivot entirely - hence the lookup rather than direct indexing.
+        if proto not in sd.columns or model not in sd.index:
+            return float("nan")
+        return sd.loc[model, proto]
+
     out = pd.DataFrame(index=wide.index)
     out.insert(0, "Model", [MODEL_LABEL.get(m, m) for m in wide.index])
     for proto in ("random", "scaffold", "temporal"):
         if proto in wide:
             out[f"RMSE ({proto})"] = [
-                f"{v:.3f}" + (f" ± {sd.loc[i, proto]:.3f}" if pd.notna(sd.loc[i, proto]) else "")
+                "n/a" if pd.isna(v) else
+                f"{v:.3f}" + (f" ± {_sd(i, proto):.3f}" if pd.notna(_sd(i, proto)) else "")
                 for i, v in wide[proto].items()
             ]
     for proto in ("random", "scaffold", "temporal"):
@@ -92,13 +100,21 @@ def comparisons(tables: Path) -> str:
     c = _read(tables / "model_comparisons.csv")
     if c.empty:
         return "_(no comparison table)_"
+    # Averaging the CI bounds across seeds and then asking whether *every* seed resolved
+    # the difference gives a table that contradicts itself ("CI crosses zero" printed
+    # next to a CI that plainly does not). So report both, explicitly: the mean interval,
+    # and in how many individual seeds the difference was resolvable.
     g = (c.groupby(["protocol", "model", "vs"], as_index=False)
          .agg(delta_rmse=("delta_rmse", "mean"), lo=("lo", "mean"), hi=("hi", "mean"),
-              resolvable=("resolvable", "all")))
-    g["Δ RMSE (95% CI)"] = [f"{r.delta_rmse:+.3f} ({r.lo:+.3f}, {r.hi:+.3f})"
-                            for r in g.itertuples()]
-    g["Resolvable?"] = ["yes" if r else "**no - CI crosses zero**" for r in g["resolvable"]]
-    return _md(g[["protocol", "model", "vs", "Δ RMSE (95% CI)", "Resolvable?"]]
+              n_resolved=("resolvable", "sum"), n_seeds=("resolvable", "count")))
+    g["Δ RMSE (95% CI), mean over seeds"] = [
+        f"{r.delta_rmse:+.3f} ({r.lo:+.3f}, {r.hi:+.3f})" for r in g.itertuples()]
+    g["Difference resolvable"] = [
+        f"{int(r.n_resolved)}/{int(r.n_seeds)} seeds" + ("" if r.n_resolved == r.n_seeds
+                                                         else "  ← not in every seed")
+        for r in g.itertuples()]
+    return _md(g[["protocol", "model", "vs", "Δ RMSE (95% CI), mean over seeds",
+                  "Difference resolvable"]]
                .rename(columns={"protocol": "Split", "model": "Model", "vs": "Baseline"}))
 
 

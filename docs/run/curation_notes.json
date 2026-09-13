@@ -1,0 +1,68 @@
+{
+  "assay_offset_n_paired": 220,
+  "assay_offset_median_pic50": -0.2156,
+  "n_exact_rows": 10168,
+  "n_censored_rows": 3822,
+  "noise_floor": {
+    "n_compounds_with_replicates": 1260,
+    "n_measurements_in_those": 3489,
+    "pooled_sd_log": 0.5186,
+    "median_abs_deviation": 0.002,
+    "p95_spread_log": 2.1466,
+    "implied_rmse_floor": 0.5186
+  },
+  "n_conflicting_compounds": 51,
+  "conflicting_examples": {
+    "ZMANQSXBZZYBCV": {
+      "pic50_spread": 4.42,
+      "pic50_range": 4.42,
+      "n_measurements": 2
+    },
+    "CRBIBFLRQNHOTI": {
+      "pic50_spread": 4.23,
+      "pic50_range": 4.23,
+      "n_measurements": 2
+    },
+    "KPNMZYDKYZNYIC": {
+      "pic50_spread": 4.17,
+      "pic50_range": 4.17,
+      "n_measurements": 2
+    },
+    "XFDBWZWHJOLNAF": {
+      "pic50_spread": 4.0,
+      "pic50_range": 4.0,
+      "n_measurements": 2
+    },
+    "RDIWNJDCZLGDOS": {
+      "pic50_spread": 3.99,
+      "pic50_range": 3.99,
+      "n_measurements": 2
+    },
+    "LCCYGLSQPCXNFG": {
+      "pic50_spread": 3.83,
+      "pic50_range": 3.83,
+      "n_measurements": 2
+    },
+    "WQIJWPZIOIFLHO": {
+      "pic50_spread": 3.81,
+      "pic50_range": 3.81,
+      "n_measurements": 2
+    },
+    "PBTFDTKJUCHOCI": {
+      "pic50_spread": 3.77,
+      "pic50_range": 3.77,
+      "n_measurements": 2
+    },
+    "HJSOKBFUMBEYNW": {
+      "pic50_spread": 3.74,
+      "pic50_range": 3.74,
+      "n_measurements": 2
+    },
+    "NBLFFMILGMAYPO": {
+      "pic50_spread": 3.69,
+      "pic50_range": 3.69,
+      "n_measurements": 3
+    }
+  },
+  "n_censored_only_compounds": 3117
+}
