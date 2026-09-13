@@ -16,3 +16,4 @@ credentials
 
 .ipynb_checkpoints/
 .DS_Store
+full_run.log
